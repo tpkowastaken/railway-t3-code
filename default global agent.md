@@ -9,6 +9,7 @@ You run as user `t3` (passwordless `sudo`) in a Railway container. **Only `/data
   - Other runtimes and tools: use their `$HOME` installers (rustup, `go install`, bun, deno, or a binary dropped into `~/.local/bin`).
 - System (apt) packages: `apt-persist install <pkg>...`. It installs now and reinstalls on every boot. Also `apt-persist remove <pkg>...` and `apt-persist list`. A plain `sudo apt-get install` is lost on restart.
 - System config outside `$HOME` (an apt repo and its key, files in `/etc`, ...): add the commands to `/data/system/boot.sh`, which runs as root on every boot before the apt packages are restored, and then run it once with `sudo bash /data/system/boot.sh`.
+- Scheduled jobs: `crontab -e` works and the crontab persists (there is no systemd). Jobs run with `PATH=/usr/bin:/bin` and without the service's variables, so use full paths or set `PATH` in the crontab, and redirect output to a log file.
 - After a restart the restore runs in the background. If a persisted package is missing, check `/data/system/restore.log`.
 - Do not install or update Claude Code, Codex or OpenCode yourself. They are pinned in the image.
 
