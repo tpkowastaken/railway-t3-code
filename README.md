@@ -47,6 +47,28 @@ Railway can't run a Docker daemon, but the image has the **docker** CLI (with **
 
 Check it from the T3 terminal with **docker info**. The port forwards are logged in the deploy logs (prefix **docker-forward:**), and **docker-forward list** shows them. Agents are told what works differently with a remote daemon (bind mounts refer to the VM's disk, reverse tunnels for containers that call back, ...) in [default global agent.md](default%20global%20agent.md).
 
+## SSH (optional)
+
+For a real SSH connection (`scp`, `rsync`, port forwards, VS Code/Cursor Remote-SSH). It's off until you add a key. Logins use keys only, as the **t3** user (passwords and root are refused). For a quick shell without any of this, `railway ssh` from the Railway CLI also works.
+
+1. In the service's **Variables** tab, set **SSH_AUTHORIZED_KEYS** to your public key (e.g. the contents of `~/.ssh/id_ed25519.pub`). For several keys, put one per line. Removing a key and redeploying revokes it.
+2. In **Settings → Networking**, add a **TCP Proxy** with target port **2222**. Railway gives you an address like `shortline.proxy.rlwy.net:12345`.
+3. Redeploy. The deploy logs show `SSH: listening on port 2222 ...` and the host key's fingerprint. Compare that fingerprint with the one `ssh` shows on your first connection.
+4. Connect: `ssh -p 12345 t3@shortline.proxy.rlwy.net`, or add it to `~/.ssh/config`:
+   ```
+   Host t3
+     HostName shortline.proxy.rlwy.net
+     Port 12345
+     User t3
+   ```
+
+| Variable | Required | Value |
+| --- | --- | --- |
+| **SSH_AUTHORIZED_KEYS** | yes, to enable SSH | Public keys, one per line |
+| **SSH_PORT** | no | Port sshd listens on, default **2222**. Point the TCP Proxy at the same port |
+
+SSH sessions get the same service variables as T3's terminals (e.g. **DOCKER_HOST**, **GH_TOKEN**). The host key is kept at `/data/system/ssh`, so it stays the same across redeploys. sshd logs to the deploy logs with the prefix **sshd:**. The TCP Proxy port is public and will be scanned; that's harmless with keys only, but keep the image up to date so OpenSSH security fixes land.
+
 ## Common Use Cases
 
 - Going to work and then closing your laptop

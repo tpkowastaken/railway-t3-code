@@ -178,6 +178,76 @@ T3_SETUP_PASSWORD="$T3_SETUP_PASSWORD" T3_SETUP_PASSWORD_GENERATED="$T3_SETUP_PA
   as_t3 node /opt/railway-pair.mjs &
 unset T3_SETUP_PASSWORD
 
+# SSH, off unless SSH_AUTHORIZED_KEYS is set (Railway's Variables tab):
+#   SSH_AUTHORIZED_KEYS  public keys allowed to log in as t3, one per line
+#                        (or separated by literal \n); the only way in
+#   SSH_PORT             optional, default 2222: point a Railway TCP Proxy at it
+# Keys only, user t3 only. The host key lives on the volume so its fingerprint
+# survives redeploys; the authorized keys are rewritten from the variable on
+# every boot, so removing a key from it and redeploying revokes it.
+if [ -n "${SSH_AUTHORIZED_KEYS:-}" ]; then
+  SSH_PORT="${SSH_PORT:-2222}"
+  ssh_dir="$SYSTEM_DIR/ssh"
+  install -d -m 700 "$ssh_dir"
+  # sshd reads authorized_keys as t3, so its directory must be readable.
+  install -d -m 755 /run/sshd /run/sshd-t3
+  [ -s "$ssh_dir/ssh_host_ed25519_key" ] \
+    || ssh-keygen -q -t ed25519 -N "" -C "t3-railway" -f "$ssh_dir/ssh_host_ed25519_key"
+  keys="$SSH_AUTHORIZED_KEYS"
+  [[ "$keys" == *$'\n'* ]] || keys="${keys//\\n/$'\n'}"
+  printf '%s\n' "$keys" > /run/sshd-t3/authorized_keys
+  chmod 644 /run/sshd-t3/authorized_keys
+  # SSH sessions get the same variables as T3's own terminals (DOCKER_HOST, GH_TOKEN,
+  # ...). The config is root-only; values sshd can't quote safely are skipped.
+  setenv=()
+  while IFS= read -r -d '' kv; do
+    name="${kv%%=*}"; value="${kv#*=}"
+    case "$name" in
+      HOME|USER|LOGNAME|SHELL|PWD|OLDPWD|SHLVL|_|TERM|MAIL|HOSTNAME|SSH_*|T3_SETUP_PASSWORD*) continue ;;
+    esac
+    [[ "$name" =~ ^[A-Za-z_][A-Za-z0-9_]*$ && "$value" != *[$'\n'\"\\]* ]] || continue
+    setenv+=("\"$kv\"")
+  done < <(env -0)
+  install -m 600 /dev/null /run/sshd-t3/sshd_config
+  cat > /run/sshd-t3/sshd_config <<CFG
+Port $SSH_PORT
+HostKey $ssh_dir/ssh_host_ed25519_key
+PidFile /run/sshd-t3/sshd.pid
+AuthorizedKeysFile /run/sshd-t3/authorized_keys
+AllowUsers t3
+PermitRootLogin no
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+HostbasedAuthentication no
+PermitEmptyPasswords no
+UsePAM no
+AuthenticationMethods publickey
+MaxAuthTries 3
+MaxSessions 20
+LoginGraceTime 20
+MaxStartups 10:30:60
+ClientAliveInterval 30
+ClientAliveCountMax 4
+AllowTcpForwarding yes
+AllowStreamLocalForwarding no
+GatewayPorts no
+PermitTunnel no
+X11Forwarding no
+PrintMotd no
+Subsystem sftp internal-sftp
+${setenv:+SetEnv ${setenv[*]}}
+CFG
+  if /usr/sbin/sshd -t -f /run/sshd-t3/sshd_config; then
+    ( /usr/sbin/sshd -D -e -f /run/sshd-t3/sshd_config 2>&1 | sed -u 's/^/sshd: /' ) &
+    echo "SSH: listening on port $SSH_PORT for t3 ($(grep -c '^[^#[:space:]]' /run/sshd-t3/authorized_keys) key(s)); host key $(ssh-keygen -lf "$ssh_dir/ssh_host_ed25519_key.pub" | cut -d' ' -f2)"
+  else
+    echo "SSH: invalid sshd config, not started"
+  fi
+  unset keys setenv kv name value
+fi
+unset SSH_AUTHORIZED_KEYS
+
 # Railway counts the kernel's cache of files this container touched as its
 # memory and never frees it without pressure (one npm install = hundreds of MB).
 # /opt and /usr too: the agent binaries in /opt/npm stay cached after a session ends.
