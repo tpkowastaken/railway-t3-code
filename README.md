@@ -17,6 +17,8 @@ https://github.com/tpkowastaken/railway-t3-code
 
 Because of it running in a container the agents are instructed to install tools in a way that persists. The instructions are at [default global agent.md](default%20global%20agent.md) - placed at the top of the global instructions for Claude Code, Codex, OpenCode, Antigravity/Gemini, Pi and fx. Your own text in those files, outside the marked block, is kept. Claude’s `~/.claude/CLAUDE.md` is symlinked to `~/.codex/AGENTS.md`, so both agents share edits. On migration, existing instructions from both files are preserved in the shared file, and Claude’s original file is saved as `CLAUDE.md.before-shared` (with a numbered suffix if needed).
 
+Scheduled jobs: cron runs in the container and crontabs are kept on the volume (`/data/system/crontabs`), so `crontab -e` entries survive restarts and redeploys.
+
 ## Remote Docker
 
 Railway can't run a Docker daemon, but the image has the **docker** CLI (with **compose** and **buildx**) and can use a daemon on another machine over SSH. Agents then use **docker** and **docker compose** as usual. This is required for local supabase for instance

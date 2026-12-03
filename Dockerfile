@@ -42,6 +42,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     bash \
     tini \
+    cron \
     sudo \
     nginx \
     qrencode \
@@ -116,6 +117,7 @@ RUN curl -fsSL -o /tmp/t3.tgz "https://github.com/pingdotgg/t3code/releases/down
 # Passwordless sudo lets them still apt-get what a repo needs (`apt-persist`
 # to keep it across restarts).
 # nginx: `auto` sizes from the host's cores on Railway, not the container's limit.
+# cron: crontabs live on the volume, so `crontab -e` jobs survive restarts.
 RUN userdel -r node \
     && useradd -u 1000 -U -d /data/home -M -s /bin/bash t3 \
     && chown -R t3:t3 /opt/npm \
@@ -123,7 +125,9 @@ RUN userdel -r node \
     && chmod 440 /etc/sudoers.d/t3 \
     && echo 'export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/go/bin:$HOME/.bun/bin:/opt/npm/bin:$PATH"' > /etc/profile.d/local-bin.sh \
     && sed -i 's/^worker_processes .*/worker_processes 2;/' /etc/nginx/nginx.conf \
-    && rm -f /etc/nginx/sites-enabled/default
+    && rm -f /etc/nginx/sites-enabled/default \
+    && rm -rf /var/spool/cron/crontabs \
+    && ln -s /data/system/crontabs /var/spool/cron/crontabs
 
 # apt keeps its package lists and downloaded .debs on the volume, so start.sh can
 # reinstall the packages from `apt-persist` on every boot quickly and mostly

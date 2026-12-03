@@ -57,6 +57,11 @@ restore_system() {
 # makes an agent's apt-get wait for it.
 restore_system > "$SYSTEM_DIR/restore.log" 2>&1 &
 
+# cron, with the crontabs on the volume (the image links /var/spool/cron/crontabs
+# there), so jobs from `crontab -e` keep running across restarts.
+install -d -o root -g crontab -m 1730 "$SYSTEM_DIR/crontabs"
+cron || echo "cron: failed to start"
+
 # Password for /railway-pair. Set T3_SETUP_PASSWORD in Railway's Variables tab;
 # deploys without it get one generated once and printed below, and the page
 # asks the user to set the variable.
