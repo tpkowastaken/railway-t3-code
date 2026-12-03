@@ -53,7 +53,7 @@ For a real SSH connection (`scp`, `rsync`, port forwards, VS Code/Cursor Remote-
 
 1. In the service's **Variables** tab, set **SSH_AUTHORIZED_KEYS** to your public key (e.g. the contents of `~/.ssh/id_ed25519.pub`). For several keys, put one per line. Removing a key and redeploying revokes it.
 2. In **Settings → Networking**, add a **TCP Proxy** with target port **2222**. Railway gives you an address like `shortline.proxy.rlwy.net:12345`.
-3. Redeploy. The deploy logs show `SSH: listening on port 2222 ...` and the host key's fingerprint. Compare that fingerprint with the one `ssh` shows on your first connection.
+3. Redeploy. The deploy logs show `SSH: starting on port 2222 ...` with the host key's fingerprint, then `sshd: Server listening on 0.0.0.0 port 2222.` once it's up. Compare that fingerprint with the one `ssh` shows on your first connection.
 4. Connect: `ssh -p 12345 t3@shortline.proxy.rlwy.net`, or add it to `~/.ssh/config`:
    ```
    Host t3
