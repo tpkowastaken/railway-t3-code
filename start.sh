@@ -6,6 +6,13 @@ set -euo pipefail
 export HOME="${HOME:-/data/home}"
 export WORKSPACE_DIR="${WORKSPACE_DIR:-/data/workspaces}"
 PORT="${PORT:-8080}"
+# With a TCP Proxy (for SSH) and no PORT variable, Railway sets PORT to the
+# proxy's target port. nginx would then take sshd's port and leave the HTTP
+# domain's 8080 empty, so keep HTTP on 8080 in that case.
+if [ "$PORT" = "${SSH_PORT:-2222}" ] || [ "$PORT" = "${RAILWAY_TCP_APPLICATION_PORT:-}" ]; then
+  echo "PORT=$PORT is the TCP Proxy/SSH port; serving HTTP on 8080 instead"
+  PORT=8080
+fi
 
 mkdir -p "$HOME" "$WORKSPACE_DIR"
 [ -f "$HOME/.bashrc" ] || cp -an /etc/skel/. "$HOME/"
@@ -239,8 +246,9 @@ Subsystem sftp internal-sftp
 ${setenv:+SetEnv ${setenv[*]}}
 CFG
   if /usr/sbin/sshd -t -f /run/sshd-t3/sshd_config; then
+    # sshd logs "Server listening on ..." itself once it has actually bound.
     ( /usr/sbin/sshd -D -e -f /run/sshd-t3/sshd_config 2>&1 | sed -u 's/^/sshd: /' ) &
-    echo "SSH: listening on port $SSH_PORT for t3 ($(grep -c '^[^#[:space:]]' /run/sshd-t3/authorized_keys) key(s)); host key $(ssh-keygen -lf "$ssh_dir/ssh_host_ed25519_key.pub" | cut -d' ' -f2)"
+    echo "SSH: starting on port $SSH_PORT for t3 ($(grep -c '^[^#[:space:]]' /run/sshd-t3/authorized_keys) key(s)); host key $(ssh-keygen -lf "$ssh_dir/ssh_host_ed25519_key.pub" | cut -d' ' -f2)"
   else
     echo "SSH: invalid sshd config, not started"
   fi
