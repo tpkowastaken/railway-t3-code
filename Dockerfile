@@ -36,6 +36,7 @@ ENV MALLOC_ARENA_MAX=2
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     openssh-client \
+    openssh-server \
     curl \
     wget \
     gnupg \
@@ -97,6 +98,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       docker-ce-cli docker-compose-plugin docker-buildx-plugin \
     && curl -LsSf https://astral.sh/uv/install.sh | UV_INSTALL_DIR=/usr/local/bin sh \
     && ln -s /usr/bin/fdfind /usr/local/bin/fd \
+    && rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub \
     && rm -rf /var/lib/apt/lists/*
 
 # T3 Code from its checksum-verified release binary (the npm `t3` package would
@@ -118,8 +120,11 @@ RUN curl -fsSL -o /tmp/t3.tgz "https://github.com/pingdotgg/t3code/releases/down
 # to keep it across restarts).
 # nginx: `auto` sizes from the host's cores on Railway, not the container's limit.
 # cron: crontabs live on the volume, so `crontab -e` jobs survive restarts.
+# sshd (optional, see start.sh): t3 has no password, but '*' instead of the
+# locked '!' so key-only logins are allowed.
 RUN userdel -r node \
     && useradd -u 1000 -U -d /data/home -M -s /bin/bash t3 \
+    && usermod -p '*' t3 \
     && chown -R t3:t3 /opt/npm \
     && echo 't3 ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/t3 \
     && chmod 440 /etc/sudoers.d/t3 \
@@ -148,7 +153,7 @@ RUN chmod +x /usr/local/bin/start-t3 /usr/local/bin/drop-file-cache \
       /usr/local/bin/docker-forward
 
 WORKDIR /data/workspaces
-EXPOSE 8080
+EXPOSE 8080 2222
 
 # Railway sends SIGTERM when replacing a deployment. Treat its conventional
 # exit status (128 + 15) as a clean stop; preserve all other failure statuses.
