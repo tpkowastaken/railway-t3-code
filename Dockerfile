@@ -3,10 +3,10 @@ FROM node:24-bookworm@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca1
 # Pinned versions: every deploy is the same build. .github/workflows/bump-versions.yml
 # moves these (and the base image above) to the latest stable releases daily.
 # T3: version + sha256 of t3-<v>-linux-x64.tar.gz from the release's SHA256SUMS.
-ARG T3_VERSION=0.1.15
-ARG T3_SHA256=ea80913cdfb6c823614cac110dc86b32dc7a9fb3369cedacea029ef08414e7a4
-ARG CLAUDE_CODE_VERSION=2.1.341
-ARG CODEX_VERSION=0.177.1
+ARG T3_VERSION=0.1.16
+ARG T3_SHA256=f1ba7ef3a640126cfdffd328e2ddbc3d634aa251189889f10b2242a481d413ca
+ARG CLAUDE_CODE_VERSION=2.1.346
+ARG CODEX_VERSION=0.177.3
 ARG OPENCODE_VERSION=2.5.1
 
 ENV DEBIAN_FRONTEND=noninteractive
