@@ -1,4 +1,4 @@
-FROM node:24-bookworm@sha256:4263982f73a031278ff65ad6b3ddcc9d1c636d841d09cc827b291030995dec3b
+FROM node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
 
 # Pinned versions: every deploy is the same build. .github/workflows/bump-versions.yml
 # moves these (and the base image above) to the latest stable releases daily.
@@ -7,7 +7,7 @@ ARG T3_VERSION=0.1.17
 ARG T3_SHA256=bf4f5fb427ccc44d980f67884252febc8f34f5902ac07734c1cac2b2b33f332e
 ARG CLAUDE_CODE_VERSION=2.1.353
 ARG CODEX_VERSION=0.179.0
-ARG OPENCODE_VERSION=2.6.4
+ARG OPENCODE_VERSION=2.6.6
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C.UTF-8
